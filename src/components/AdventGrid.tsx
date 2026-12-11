@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   CheckCircle2,
   Gift,
@@ -36,7 +36,7 @@ interface AdventGridProps {
  * Main Advent Calendar home screen:
  * - Warm hearth editorial hero banner
  * - Workspace control strip (Theme, Holiday Music, Snowfall, Date Unlock Preview)
- * - 24 tactile Advent doors with recipient & wellness indicators
+ * - 24 tactile Advent doors with broken-window glass shatter styling on past days
  */
 export const AdventGrid: React.FC<AdventGridProps> = ({
   days,
@@ -53,8 +53,21 @@ export const AdventGrid: React.FC<AdventGridProps> = ({
   snowEnabled,
   onToggleSnow,
 }) => {
+  const [shatteringDay, setShatteringDay] = useState<number | null>(null);
   const openedCount = days.filter((d) => d.opened).length;
   const completedCount = days.filter((d) => d.challengeCompleted).length;
+
+  const handleDayClick = (item: AdventDay, isPastDay: boolean) => {
+    if (isPastDay) {
+      setShatteringDay(item.day);
+      window.setTimeout(() => {
+        setShatteringDay((prev) => (prev === item.day ? null : prev));
+        onSelectDay(item);
+      }, 280);
+      return;
+    }
+    onSelectDay(item);
+  };
 
   return (
     <div className="space-y-8">
@@ -238,34 +251,86 @@ export const AdventGrid: React.FC<AdventGridProps> = ({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {days.map((item) => {
+            const isPastDay = item.day < currentDecemberDay;
             const isUnlocked =
               previewAllUnlocked || item.day <= currentDecemberDay;
             const isToday = item.day === currentDecemberDay;
+            const isShattering = shatteringDay === item.day;
 
             return (
               <button
                 key={item.day}
                 type="button"
                 disabled={!isUnlocked}
-                onClick={() => onSelectDay(item)}
-                className={`group relative text-left rounded-2xl p-4 min-h-[156px] flex flex-col justify-between transition-all duration-200 border ${
+                onClick={() => handleDayClick(item, isPastDay)}
+                className={`group relative overflow-hidden text-left rounded-2xl p-4 min-h-[156px] flex flex-col justify-between transition-all duration-200 border ${
+                  isShattering ? 'animate-window-shatter' : ''
+                } ${
                   !isUnlocked
                     ? 'bg-[#F3F0EA]/70 dark:bg-[#121B19]/70 border-[#E5E0D5] dark:border-[#1B2724] opacity-65 cursor-not-allowed'
-                    : item.opened
-                      ? 'bg-white dark:bg-[#15201E] border-[#16423C]/40 dark:border-[#34D399]/40 hover:-translate-y-0.5 cursor-pointer'
-                      : isToday
-                        ? 'bg-[#16423C] text-white border-[#16423C] dark:bg-[#1B3A33] dark:border-[#F59E0B] hover:-translate-y-0.5 cursor-pointer'
-                        : 'bg-white dark:bg-[#15201E] border-[#E5E0D5] dark:border-[#243631] hover:border-[#16423C] dark:hover:border-[#F59E0B] hover:-translate-y-0.5 cursor-pointer'
+                    : isPastDay
+                      ? 'bg-[#EDEAE2]/85 dark:bg-[#111B18] border-[#C9C2B2] dark:border-[#2F443E] hover:-translate-y-0.5 cursor-pointer'
+                      : item.opened
+                        ? 'bg-white dark:bg-[#15201E] border-[#16423C]/40 dark:border-[#34D399]/40 hover:-translate-y-0.5 cursor-pointer'
+                        : isToday
+                          ? 'bg-[#16423C] text-white border-[#16423C] dark:bg-[#1B3A33] dark:border-[#F59E0B] hover:-translate-y-0.5 cursor-pointer'
+                          : 'bg-white dark:bg-[#15201E] border-[#E5E0D5] dark:border-[#243631] hover:border-[#16423C] dark:hover:border-[#F59E0B] hover:-translate-y-0.5 cursor-pointer'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
+                {/* Broken glass window crack & floating shards overlay for past days */}
+                {isPastDay && (
+                  <svg
+                    viewBox="0 0 180 160"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 w-full h-full opacity-70 dark:opacity-55 transition-transform duration-300 group-hover:scale-[1.03]"
+                    preserveAspectRatio="none"
+                  >
+                    {/* Shatter impact hole & glass shards */}
+                    <polygon
+                      points="118,28 142,14 156,36 132,52"
+                      className="fill-[#FAF8F5] dark:fill-[#09100E] stroke-[#8C8474] dark:stroke-[#5E7A70] animate-shard-hover"
+                      strokeWidth="1.2"
+                    />
+                    <polygon
+                      points="126,56 154,48 164,74 136,76"
+                      className="fill-white/45 dark:fill-white/10 stroke-[#9E9686] dark:stroke-[#4F6A61] animate-shard-hover"
+                      strokeWidth="1"
+                    />
+                    <polygon
+                      points="96,12 122,22 104,42 84,26"
+                      className="fill-white/35 dark:fill-white/10 stroke-[#9E9686] dark:stroke-[#4F6A61]"
+                      strokeWidth="1"
+                    />
+                    {/* Radiating glass cracks */}
+                    <path
+                      d="M132 34 L82 6 M132 34 L62 48 L20 38 M132 34 L98 84 L74 138 M132 34 L176 22 M132 34 L174 96 M104 42 L58 92 L14 114"
+                      fill="none"
+                      className="stroke-[#7E7667]/75 dark:stroke-[#82A096]/65"
+                      strokeWidth="1.35"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    {/* Fine secondary fracture lines */}
+                    <path
+                      d="M62 48 L48 72 M98 84 L128 118 M82 6 L72 26"
+                      fill="none"
+                      className="stroke-[#7E7667]/45 dark:stroke-[#82A096]/40"
+                      strokeWidth="0.9"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                )}
+
+                <div className="relative z-10 flex items-start justify-between gap-2">
                   <span
                     className={`font-display text-2xl font-bold tabular-nums ${
                       isToday && !item.opened
                         ? 'text-[#FDE68A]'
-                        : item.opened
-                          ? 'text-[#16423C] dark:text-[#34D399]'
-                          : 'text-[#1A2421] dark:text-[#F3F5F4]'
+                        : isPastDay
+                          ? 'text-[#5A645F] dark:text-[#98ABA4]'
+                          : item.opened
+                            ? 'text-[#16423C] dark:text-[#34D399]'
+                            : 'text-[#1A2421] dark:text-[#F3F5F4]'
                     }`}
                   >
                     {String(item.day).padStart(2, '0')}
@@ -280,13 +345,15 @@ export const AdventGrid: React.FC<AdventGridProps> = ({
                       className={`w-4 h-4 ${
                         isToday && !item.opened
                           ? 'text-[#FDE68A]'
-                          : 'text-[#9B2C2C] dark:text-[#F59E0B]'
+                          : isPastDay
+                            ? 'text-[#7B6D5C] dark:text-[#D4A656]'
+                            : 'text-[#9B2C2C] dark:text-[#F59E0B]'
                       }`}
                     />
                   )}
                 </div>
 
-                <div className="space-y-1 mt-3">
+                <div className="relative z-10 space-y-1 mt-3">
                   <p
                     className={`text-xs font-medium truncate ${
                       isToday && !item.opened
@@ -310,20 +377,24 @@ export const AdventGrid: React.FC<AdventGridProps> = ({
                 </div>
 
                 <div
-                  className={`mt-3 pt-2 border-t text-[11px] flex items-center justify-between ${
+                  className={`relative z-10 mt-3 pt-2 border-t text-[11px] flex items-center justify-between ${
                     isToday && !item.opened
                       ? 'border-white/20 text-emerald-100'
-                      : 'border-[#F0ECE3] dark:border-[#22322E] text-[#6B7873] dark:text-[#9AA9A3]'
+                      : 'border-[#DED8CB] dark:border-[#22322E] text-[#6B7873] dark:text-[#9AA9A3]'
                   }`}
                 >
                   <span>
                     {!isUnlocked
                       ? 'Bloqueado'
-                      : item.opened
-                        ? 'Abierto'
-                        : isToday
-                          ? 'Sorpresa de hoy'
-                          : 'Listo para abrir'}
+                      : isPastDay
+                        ? item.opened
+                          ? 'Ventana rota · Abierto'
+                          : 'Día pasado · Romper'
+                        : item.opened
+                          ? 'Abierto'
+                          : isToday
+                            ? 'Sorpresa de hoy'
+                            : 'Listo para abrir'}
                   </span>
                 </div>
               </button>
