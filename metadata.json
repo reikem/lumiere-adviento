@@ -1,0 +1,6 @@
+{
+  "name": "Lumiere Adviento",
+  "description": "Calendario de Adviento interactivo en 3D con reflexiones diarias, desafíos de bienestar, tarjetas personalizadas y despedida del 31 de diciembre.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
