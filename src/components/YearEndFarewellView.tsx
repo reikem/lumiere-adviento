@@ -6,7 +6,6 @@ import {
   Share2,
   Sparkles,
   Trash2,
-  Wand2,
 } from 'lucide-react';
 import { GENERATED_ASSETS, MONTH_NAMES_SHORT } from '../data/adventData';
 import {
@@ -60,8 +59,8 @@ export const YearEndFarewellView: React.FC<YearEndFarewellViewProps> = ({
   const [newImpact, setNewImpact] = useState(9);
   const [newNote, setNewNote] = useState('');
 
-  // Farewell AI letter state
-  const [farewellLetter, setFarewellLetter] = useState<{
+  // Farewell closing message state (local editable)
+  const [farewellLetter] = useState<{
     title: string;
     reflection: string;
     nextYearIntention: string;
@@ -72,7 +71,6 @@ export const YearEndFarewellView: React.FC<YearEndFarewellViewProps> = ({
     nextYearIntention:
       'Que el nuevo año te encuentre con salud plena, tiempo para quienes amas y la certeza de todo lo que eres capaz de florecer.',
   });
-  const [loadingLetter, setLoadingLetter] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
 
   const completedAdventChallenges = useMemo(
@@ -163,40 +161,14 @@ export const YearEndFarewellView: React.FC<YearEndFarewellViewProps> = ({
     setNewNote('');
   };
 
-  const handleGenerateFarewellLetter = async () => {
-    setLoadingLetter(true);
-    setExportStatus(null);
-    try {
-      const summaryText = allCombinedMilestones
-        .map((m) => `${MONTH_NAMES_SHORT[m.month - 1]}: ${m.title} (${m.category})`)
-        .join('\n');
-
-      const res = await fetch('/api/gemini/reflection', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'farewell',
-          milestonesSummary: summaryText,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setExportStatus(data.hint || data.error);
-        return;
-      }
-      setFarewellLetter({
-        title: data.title || farewellLetter.title,
-        reflection: data.reflection || farewellLetter.reflection,
-        nextYearIntention:
-          data.nextYearIntention || farewellLetter.nextYearIntention,
-      });
-      setExportStatus('Carta de despedida personalizada con tus logros del año.');
-    } catch {
-      setExportStatus('No se pudo conectar con el servidor para redactar la carta.');
-    } finally {
-      setLoadingLetter(false);
-    }
-  };
+  /*
+   * Generación de carta de despedida con IA comentada:
+   *
+   * const handleGenerateFarewellLetter = async () => {
+   *   const res = await fetch('/api/gemini/reflection', { ... });
+   *   ...
+   * };
+   */
 
   const handleExportYearSummaryPng = () => {
     const canvas = document.createElement('canvas');
@@ -342,21 +314,8 @@ export const YearEndFarewellView: React.FC<YearEndFarewellViewProps> = ({
           <div className="flex flex-wrap gap-3 shrink-0">
             <button
               type="button"
-              disabled={loadingLetter}
-              onClick={handleGenerateFarewellLetter}
-              className="min-h-[46px] px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-[#F59E0B] text-[#0D1514] hover:bg-[#FBBF24] transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <Wand2 className="w-4 h-4" />
-              <span>
-                {loadingLetter
-                  ? 'Redactando cierre...'
-                  : 'Generar carta con IA'}
-              </span>
-            </button>
-            <button
-              type="button"
               onClick={handleExportYearSummaryPng}
-              className="min-h-[46px] px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-white/15 text-white border border-white/25 hover:bg-white/25 transition-colors cursor-pointer"
+              className="min-h-[46px] px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 bg-[#F59E0B] text-[#0D1514] hover:bg-[#FBBF24] transition-colors cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>Exportar PNG</span>

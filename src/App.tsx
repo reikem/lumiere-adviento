@@ -24,7 +24,7 @@ import {
 } from './utils/notifications';
 
 const STORAGE_KEYS = {
-  days: 'lumiere_advent_days_v1',
+  days: 'lumiere_advent_days_v2',
   milestones: 'lumiere_milestones_v1',
   theme: 'lumiere_theme_v1',
   notifSettings: 'lumiere_notif_settings_v1',

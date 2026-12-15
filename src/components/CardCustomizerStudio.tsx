@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import {
+  Check,
   Download,
-  Film,
   Image as ImageIcon,
-  Music,
+  Layers,
   Share2,
-  Sparkles,
-  Wand2,
 } from 'lucide-react';
 import { CARD_TEMPLATES, GENERATED_ASSETS } from '../data/adventData';
 import {
@@ -30,11 +28,27 @@ const CURATED_PORTRAITS = [
     url: GENERATED_ASSETS.portraitWoman,
   },
   {
+    label: 'Mujer (Madura)',
+    url: GENERATED_ASSETS.portraitMatureWoman,
+  },
+  {
     label: 'Hombre (Joven / Adulto)',
     url: GENERATED_ASSETS.portraitMan,
   },
   {
-    label: 'Mayores / Plenitud',
+    label: 'Hombre (Mayor)',
+    url: GENERATED_ASSETS.portraitSeniorMan,
+  },
+  {
+    label: 'Niña (Infancia)',
+    url: GENERATED_ASSETS.portraitGirl,
+  },
+  {
+    label: 'Niño (Infancia)',
+    url: GENERATED_ASSETS.portraitBoy,
+  },
+  {
+    label: 'Abuelos / Pareja Mayor',
     url: GENERATED_ASSETS.portraitSenior,
   },
   {
@@ -44,9 +58,33 @@ const CURATED_PORTRAITS = [
 ];
 
 /**
- * Full personalization studio for loved ones' messages, pre-designed card templates,
- * Nano Banana 3 bespoke gift artwork (women & men of diverse ages),
- * Lyria holiday soundtrack generation, Gemini Omni Flash video cards, and HD PNG export.
+ * Selects the best pre-generated illustration matching recipient gender and age group.
+ */
+function pickRecommendedPortrait(
+  gender: RecipientGender,
+  ageGroup: RecipientAgeGroup
+): string {
+  if (gender === 'Familia / Pareja') {
+    return ageGroup === 'Plenitud (60+ años)'
+      ? GENERATED_ASSETS.portraitSenior
+      : GENERATED_ASSETS.heroHearth;
+  }
+  if (gender === 'Mujer') {
+    if (ageGroup === 'Niñez (5-12 años)') return GENERATED_ASSETS.portraitGirl;
+    if (ageGroup === 'Plenitud (60+ años)')
+      return GENERATED_ASSETS.portraitMatureWoman;
+    return GENERATED_ASSETS.portraitWoman;
+  }
+  if (ageGroup === 'Niñez (5-12 años)') return GENERATED_ASSETS.portraitBoy;
+  if (ageGroup === 'Plenitud (60+ años)')
+    return GENERATED_ASSETS.portraitSeniorMan;
+  return GENERATED_ASSETS.portraitMan;
+}
+
+/**
+ * Personalization studio with 24 pre-created Advent cards, pre-designed stationery
+ * templates, pre-generated portraits for women and men of diverse ages,
+ * HD PNG export, and direct social sharing.
  */
 export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
   days,
@@ -54,180 +92,42 @@ export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
   onSelectDayNum,
   onUpdateDay,
 }) => {
-  const currentDay =
-    days.find((d) => d.day === selectedDayNum) ?? days[0];
+  const currentDay = days.find((d) => d.day === selectedDayNum) ?? days[0];
   const currentTemplate =
     CARD_TEMPLATES.find((t) => t.id === currentDay.templateId) ??
     CARD_TEMPLATES[0];
 
-  const [aiTab, setAiTab] = useState<'card' | 'music' | 'video'>('card');
-  const [loadingText, setLoadingText] = useState(false);
-  const [loadingImage, setLoadingImage] = useState(false);
-  const [loadingMusic, setLoadingMusic] = useState(false);
-  const [loadingVideo, setLoadingVideo] = useState(false);
+  const [viewMode, setViewMode] = useState<'editor' | 'gallery'>('editor');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
-
-  // Nano Banana 3 artistic style prompt
-  const [artStyle, setArtStyle] = useState(
-    'Ilustración acuarela y gouache cálida de estilo editorial navideño'
-  );
-  const [artTheme, setArtTheme] = useState(
-    'Luz dorada de farol, pinos nevados y hogar acogedor'
-  );
-
-  // Lyria Music Generation state
-  const [musicMood, setMusicMood] = useState(
-    'Villancico instrumental cálido con piano, celesta, arpa suave y cascabeles invernales'
-  );
-  const [lyriaModel, setLyriaModel] = useState<
-    'lyria-3-clip-preview' | 'lyria-3-pro-preview'
-  >('lyria-3-clip-preview');
-  const [generatedAudioUrl, setGeneratedAudioUrl] = useState<string | null>(
-    null
-  );
-  const [generatedLyrics, setGeneratedLyrics] = useState<string | null>(null);
-
-  // Gemini Omni Flash Video Generation state
-  const [videoPrompt, setVideoPrompt] = useState(
-    'Caja de regalo de terciopelo abriéndose suavemente frente a una chimenea encendida mientras caen copos dorados en cámara lenta, luz cálida cinematográfica.'
-  );
-  const [videoAspect, setVideoAspect] = useState<'16:9' | '9:16'>('16:9');
-  const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(
-    null
-  );
 
   const clearNotices = () => {
     setStatusMessage(null);
     setErrorNotice(null);
   };
 
-  const handleGenerateCopy = async () => {
-    clearNotices();
-    setLoadingText(true);
-    try {
-      const res = await fetch('/api/gemini/reflection', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'daily',
-          day: currentDay.day,
-          recipientName: currentDay.recipientName,
-          recipientProfile: `${currentDay.recipientGender}, ${currentDay.recipientAgeGroup}`,
-          relationship: currentDay.relationship,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorNotice(data.hint || data.error || 'No se pudo generar el texto.');
-        return;
-      }
-      onUpdateDay(currentDay.day, {
-        reflection: data.reflection || currentDay.reflection,
-        personalMessage: data.personalMessage || currentDay.personalMessage,
-        challengeTitle: data.challengeTitle || currentDay.challengeTitle,
-        challengeDescription:
-          data.challengeDescription || currentDay.challengeDescription,
-      });
-      setStatusMessage(
-        `Dedicatoria y desafío redactados para ${currentDay.recipientName}.`
-      );
-    } catch {
-      setErrorNotice('Error de conexión con el servidor.');
-    } finally {
-      setLoadingText(false);
-    }
-  };
+  /*
+   * ==========================================================================
+   * FUNCIONES DE IA COMENTADAS (Nano Banana 3, Gemini, Lyria, Omni Flash)
+   * Todas las tarjetas e imágenes ya están creadas y disponibles localmente.
+   * ==========================================================================
+   *
+   * const handleGenerateCopy = async () => { ... fetch('/api/gemini/reflection') ... };
+   * const handleGenerateNanoBananaImage = async () => { ... fetch('/api/gemini/image') ... };
+   * const handleGenerateMusic = async () => { ... fetch('/api/gemini/music') ... };
+   * const handleGenerateVideo = async () => { ... fetch('/api/gemini/video') ... };
+   */
 
-  const handleGenerateNanoBananaImage = async () => {
-    clearNotices();
-    setLoadingImage(true);
-    try {
-      const res = await fetch('/api/gemini/image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          recipientName: currentDay.recipientName,
-          gender: currentDay.recipientGender,
-          ageGroup: currentDay.recipientAgeGroup,
-          style: artStyle,
-          theme: artTheme,
-          aspectRatio: '1:1',
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorNotice(
-          data.hint || data.error || 'No se pudo generar la ilustración.'
-        );
-        return;
-      }
-      if (data.imageDataUrl) {
-        onUpdateDay(currentDay.day, { artworkUrl: data.imageDataUrl });
-        setStatusMessage(
-          'Ilustración creada con Nano Banana 3 y aplicada a la tarjeta.'
-        );
-      }
-    } catch {
-      setErrorNotice('Error de conexión al generar la imagen.');
-    } finally {
-      setLoadingImage(false);
-    }
-  };
-
-  const handleGenerateMusic = async () => {
-    clearNotices();
-    setLoadingMusic(true);
-    try {
-      const res = await fetch('/api/gemini/music', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mood: musicMood, model: lyriaModel }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorNotice(
-          data.hint || data.error || 'No se pudo generar la pista musical.'
-        );
-        return;
-      }
-      setGeneratedAudioUrl(data.audioDataUrl);
-      setGeneratedLyrics(data.lyrics || null);
-      setStatusMessage('Pista musical navideña generada con Lyria.');
-    } catch {
-      setErrorNotice('Error de conexión con el estudio musical.');
-    } finally {
-      setLoadingMusic(false);
-    }
-  };
-
-  const handleGenerateVideo = async () => {
-    clearNotices();
-    setLoadingVideo(true);
-    try {
-      const res = await fetch('/api/gemini/video', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: videoPrompt,
-          aspectRatio: videoAspect,
-          duration: '5s',
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorNotice(
-          data.hint || data.error || 'No se pudo generar el video festivo.'
-        );
-        return;
-      }
-      setGeneratedVideoUrl(data.videoDataUrl || data.videoUri || null);
-      setStatusMessage('Video navideño generado con Gemini Omni Flash.');
-    } catch {
-      setErrorNotice('Error de conexión al generar el video.');
-    } finally {
-      setLoadingVideo(false);
-    }
+  const handleProfileChange = (
+    nextGender: RecipientGender,
+    nextAge: RecipientAgeGroup
+  ) => {
+    const recommendedUrl = pickRecommendedPortrait(nextGender, nextAge);
+    onUpdateDay(currentDay.day, {
+      recipientGender: nextGender,
+      recipientAgeGroup: nextAge,
+      artworkUrl: recommendedUrl,
+    });
   };
 
   return (
@@ -235,55 +135,42 @@ export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-[#6B7873] dark:text-[#9AA9A3]">
-            Estudio Creativo · Plantillas · Nano Banana 3 · Lyria · Omni Flash
+            Estudio de Tarjetas · Plantillas Prediseñadas · Galería Lista para Exportar
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1A2421] dark:text-[#F3F5F4]">
-            Personaliza cada tarjeta y regalo
+            Tarjetas y Regalos Personalizados
           </h1>
         </div>
 
-        {/* Studio Mode Tabs */}
+        {/* View Toggle: Editor vs Full 24-Card Pre-created Gallery */}
         <div className="flex items-center p-1 rounded-xl bg-[#EFECE5] dark:bg-[#15201E] border border-[#E5E0D5] dark:border-[#243631]">
           <button
             type="button"
-            onClick={() => setAiTab('card')}
+            onClick={() => setViewMode('editor')}
             className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              aiTab === 'card'
+              viewMode === 'editor'
                 ? 'bg-white text-[#1A2421] shadow-sm dark:bg-[#223530] dark:text-white'
                 : 'text-[#5C6A65] dark:text-[#9AA9A3]'
             }`}
           >
             <ImageIcon className="w-4 h-4" />
-            <span>Tarjetas e Imagen</span>
+            <span>Personalizar tarjeta</span>
           </button>
           <button
             type="button"
-            onClick={() => setAiTab('music')}
+            onClick={() => setViewMode('gallery')}
             className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              aiTab === 'music'
+              viewMode === 'gallery'
                 ? 'bg-white text-[#1A2421] shadow-sm dark:bg-[#223530] dark:text-white'
                 : 'text-[#5C6A65] dark:text-[#9AA9A3]'
             }`}
           >
-            <Music className="w-4 h-4" />
-            <span>Música Lyria</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setAiTab('video')}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              aiTab === 'video'
-                ? 'bg-white text-[#1A2421] shadow-sm dark:bg-[#223530] dark:text-white'
-                : 'text-[#5C6A65] dark:text-[#9AA9A3]'
-            }`}
-          >
-            <Film className="w-4 h-4" />
-            <span>Video Omni</span>
+            <Layers className="w-4 h-4" />
+            <span>Ver 24 tarjetas creadas</span>
           </button>
         </div>
       </div>
 
-      {/* Feedback / Error Banner */}
       {errorNotice && (
         <div
           role="alert"
@@ -298,7 +185,96 @@ export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
         </div>
       )}
 
-      {aiTab === 'card' && (
+      {viewMode === 'gallery' ? (
+        <section
+          aria-label="Galería de las 24 tarjetas precreadas"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+        >
+          {days.map((item) => {
+            const tpl =
+              CARD_TEMPLATES.find((t) => t.id === item.templateId) ??
+              CARD_TEMPLATES[0];
+            return (
+              <article
+                key={item.day}
+                className="rounded-2xl p-5 border flex flex-col justify-between gap-4"
+                style={{
+                  backgroundColor: tpl.bgHex,
+                  borderColor: tpl.borderHex,
+                  color: tpl.textHex,
+                }}
+              >
+                <div className="flex items-start gap-4">
+                  <img
+                    src={item.artworkUrl}
+                    alt={`Regalo para ${item.recipientName}`}
+                    referrerPolicy="no-referrer"
+                    className="w-20 h-20 rounded-xl object-cover shrink-0 border"
+                    style={{ borderColor: tpl.borderHex }}
+                  />
+                  <div className="min-w-0 space-y-1">
+                    <p
+                      className="text-[11px] font-semibold"
+                      style={{ color: tpl.accentHex }}
+                    >
+                      Día {String(item.day).padStart(2, '0')} · {item.recipientName}
+                    </p>
+                    <h2 className="font-display text-base font-bold leading-snug">
+                      {item.title}
+                    </h2>
+                    <p
+                      className="text-xs line-clamp-3 leading-relaxed"
+                      style={{ color: tpl.mutedHex }}
+                    >
+                      “{item.personalMessage}”
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-3 border-t border-black/10 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectDayNum(item.day);
+                      setViewMode('editor');
+                    }}
+                    className="flex-1 min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: tpl.surfaceHex,
+                      color: tpl.textHex,
+                      border: `1px solid ${tpl.borderHex}`,
+                    }}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      clearNotices();
+                      try {
+                        await downloadAdventCardPng(item, tpl);
+                        setStatusMessage(
+                          `Tarjeta del día ${item.day} exportada en PNG.`
+                        );
+                      } catch {
+                        setErrorNotice('Error al exportar la tarjeta.');
+                      }
+                    }}
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    style={{
+                      backgroundColor: tpl.accentHex,
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>PNG</span>
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Form Controls */}
           <div className="lg:col-span-7 space-y-6 rounded-3xl p-6 sm:p-8 bg-white dark:bg-[#15201E] border border-[#E5E0D5] dark:border-[#243631]">
@@ -328,7 +304,9 @@ export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
                   type="text"
                   value={currentDay.recipientName}
                   onChange={(e) =>
-                    onUpdateDay(currentDay.day, { recipientName: e.target.value })
+                    onUpdateDay(currentDay.day, {
+                      recipientName: e.target.value,
+                    })
                   }
                   className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0D1514] border border-[#E5E0D5] dark:border-[#283B36] text-sm"
                 />
@@ -355,9 +333,10 @@ export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
                 <select
                   value={currentDay.recipientGender}
                   onChange={(e) =>
-                    onUpdateDay(currentDay.day, {
-                      recipientGender: e.target.value as RecipientGender,
-                    })
+                    handleProfileChange(
+                      e.target.value as RecipientGender,
+                      currentDay.recipientAgeGroup
+                    )
                   }
                   className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0D1514] border border-[#E5E0D5] dark:border-[#283B36] text-sm"
                 >
@@ -374,9 +353,10 @@ export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
                 <select
                   value={currentDay.recipientAgeGroup}
                   onChange={(e) =>
-                    onUpdateDay(currentDay.day, {
-                      recipientAgeGroup: e.target.value as RecipientAgeGroup,
-                    })
+                    handleProfileChange(
+                      currentDay.recipientGender,
+                      e.target.value as RecipientAgeGroup
+                    )
                   }
                   className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0D1514] border border-[#E5E0D5] dark:border-[#283B36] text-sm"
                 >
@@ -434,35 +414,23 @@ export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
               </div>
             </div>
 
-            {/* Personalized Message & AI Copywriter */}
+            {/* Personalized Message & Reflection */}
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-[#52605C] dark:text-[#A3B3AE]">
                   Mensaje personalizado
                 </span>
-                <button
-                  type="button"
-                  disabled={loadingText}
-                  onClick={handleGenerateCopy}
-                  className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-[#16423C] text-white hover:bg-[#1E5951] dark:bg-[#F59E0B] dark:text-[#0D1514] transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  <Wand2 className="w-3.5 h-3.5" />
-                  <span>
-                    {loadingText
-                      ? 'Escribiendo...'
-                      : 'Inspirar dedicatoria con IA'}
-                  </span>
-                </button>
-              </div>
-
-              <textarea
-                rows={3}
-                value={currentDay.personalMessage}
-                onChange={(e) =>
-                  onUpdateDay(currentDay.day, { personalMessage: e.target.value })
-                }
-                className="w-full p-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0D1514] border border-[#E5E0D5] dark:border-[#283B36] text-sm leading-relaxed"
-              />
+                <textarea
+                  rows={3}
+                  value={currentDay.personalMessage}
+                  onChange={(e) =>
+                    onUpdateDay(currentDay.day, {
+                      personalMessage: e.target.value,
+                    })
+                  }
+                  className="w-full p-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0D1514] border border-[#E5E0D5] dark:border-[#283B36] text-sm leading-relaxed"
+                />
+              </label>
 
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-[#52605C] dark:text-[#A3B3AE]">
@@ -479,22 +447,23 @@ export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
               </label>
             </div>
 
-            {/* Artwork Selector + Nano Banana 3 Generator */}
-            <div className="pt-4 border-t border-[#ECE7DD] dark:border-[#243631] space-y-4">
-              <div className="space-y-2">
-                <span className="text-xs font-semibold text-[#52605C] dark:text-[#A3B3AE] block">
-                  Ilustración incluida (Mujeres, Hombres y Familias)
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {CURATED_PORTRAITS.map((art) => (
+            {/* Pre-generated Portrait Gallery */}
+            <div className="pt-4 border-t border-[#ECE7DD] dark:border-[#243631] space-y-3">
+              <span className="text-xs font-semibold text-[#52605C] dark:text-[#A3B3AE] block">
+                Ilustraciones incluidas (Mujeres, Hombres, Niñez y Mayores)
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {CURATED_PORTRAITS.map((art) => {
+                  const selected = currentDay.artworkUrl === art.url;
+                  return (
                     <button
                       key={art.label}
                       type="button"
                       onClick={() =>
                         onUpdateDay(currentDay.day, { artworkUrl: art.url })
                       }
-                      className={`rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
-                        currentDay.artworkUrl === art.url
+                      className={`relative rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
+                        selected
                           ? 'border-[#16423C] ring-2 ring-[#16423C]/25 dark:border-[#F59E0B]'
                           : 'border-[#E5E0D5] dark:border-[#283B36]'
                       }`}
@@ -503,49 +472,19 @@ export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
                         src={art.url}
                         alt={art.label}
                         referrerPolicy="no-referrer"
-                        className="w-full h-20 object-cover"
+                        className="w-full h-24 object-cover"
                       />
+                      {selected && (
+                        <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#16423C] text-white dark:bg-[#F59E0B] dark:text-[#0D1514] flex items-center justify-center">
+                          <Check className="w-3 h-3" />
+                        </span>
+                      )}
                       <p className="p-1.5 text-[11px] font-medium truncate">
                         {art.label}
                       </p>
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-2xl p-4 bg-[#FAF8F5] dark:bg-[#0D1514] border border-[#E5E0D5] dark:border-[#243631] space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-[#1A2421] dark:text-[#F3F5F4] flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-[#9A6B22] dark:text-[#F59E0B]" />
-                    <span>Diseñar regalo ilustrado con Nano Banana 3</span>
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    value={artStyle}
-                    onChange={(e) => setArtStyle(e.target.value)}
-                    placeholder="Estilo artístico..."
-                    className="min-h-[40px] px-3 rounded-lg bg-white dark:bg-[#15201E] border border-[#E5E0D5] dark:border-[#283B36] text-xs"
-                  />
-                  <input
-                    type="text"
-                    value={artTheme}
-                    onChange={(e) => setArtTheme(e.target.value)}
-                    placeholder="Ambiente festivo..."
-                    className="min-h-[40px] px-3 rounded-lg bg-white dark:bg-[#15201E] border border-[#E5E0D5] dark:border-[#283B36] text-xs"
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={loadingImage}
-                  onClick={handleGenerateNanoBananaImage}
-                  className="w-full min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#9A6B22] text-white hover:bg-[#82591B] dark:bg-[#F59E0B] dark:text-[#0D1514] transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  {loadingImage
-                    ? 'Generando ilustración con Nano Banana 3...'
-                    : `Generar retrato para ${currentDay.recipientGender} (${currentDay.recipientAgeGroup})`}
-                </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -660,144 +599,6 @@ export const CardCustomizerStudio: React.FC<CardCustomizerStudioProps> = ({
             </div>
           </div>
         </div>
-      )}
-
-      {aiTab === 'music' && (
-        <section className="rounded-3xl p-6 sm:p-8 bg-white dark:bg-[#15201E] border border-[#E5E0D5] dark:border-[#243631] max-w-3xl space-y-5">
-          <div className="space-y-1">
-            <h2 className="font-display text-2xl font-bold text-[#1A2421] dark:text-[#F3F5F4]">
-              Compositor Musical Navideño (Lyria)
-            </h2>
-            <p className="text-sm text-[#52605C] dark:text-[#A3B3AE]">
-              Genera clips festivos de 30 segundos (lyria-3-clip-preview) o pistas
-              completas (lyria-3-pro-preview) para acompañar tu calendario.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#52605C] dark:text-[#A3B3AE]">
-                Modelo Lyria
-              </span>
-              <select
-                value={lyriaModel}
-                onChange={(e) =>
-                  setLyriaModel(
-                    e.target.value as
-                      | 'lyria-3-clip-preview'
-                      | 'lyria-3-pro-preview'
-                  )
-                }
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0D1514] border border-[#E5E0D5] dark:border-[#283B36] text-sm"
-              >
-                <option value="lyria-3-clip-preview">
-                  Lyria Clip (hasta 30s)
-                </option>
-                <option value="lyria-3-pro-preview">
-                  Lyria Pro (pista completa)
-                </option>
-              </select>
-            </label>
-          </div>
-
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#52605C] dark:text-[#A3B3AE]">
-              Estilo e instrumentación deseada
-            </span>
-            <textarea
-              rows={3}
-              value={musicMood}
-              onChange={(e) => setMusicMood(e.target.value)}
-              className="w-full p-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0D1514] border border-[#E5E0D5] dark:border-[#283B36] text-sm"
-            />
-          </label>
-
-          <button
-            type="button"
-            disabled={loadingMusic}
-            onClick={handleGenerateMusic}
-            className="min-h-[48px] px-6 py-3 rounded-xl text-sm font-semibold bg-[#16423C] text-white hover:bg-[#1E5951] dark:bg-[#F59E0B] dark:text-[#0D1514] transition-colors cursor-pointer disabled:opacity-60"
-          >
-            {loadingMusic
-              ? 'Componiendo música con Lyria...'
-              : 'Generar Banda Sonora Navideña'}
-          </button>
-
-          {generatedAudioUrl && (
-            <div className="pt-4 border-t border-[#ECE7DD] dark:border-[#243631] space-y-3">
-              <audio controls src={generatedAudioUrl} className="w-full" />
-              {generatedLyrics && (
-                <p className="text-xs text-[#52605C] dark:text-[#A3B3AE] whitespace-pre-wrap">
-                  {generatedLyrics}
-                </p>
-              )}
-            </div>
-          )}
-        </section>
-      )}
-
-      {aiTab === 'video' && (
-        <section className="rounded-3xl p-6 sm:p-8 bg-white dark:bg-[#15201E] border border-[#E5E0D5] dark:border-[#243631] max-w-3xl space-y-5">
-          <div className="space-y-1">
-            <h2 className="font-display text-2xl font-bold text-[#1A2421] dark:text-[#F3F5F4]">
-              Video Postal Navideña (Gemini Omni 1.2 Flash)
-            </h2>
-            <p className="text-sm text-[#52605C] dark:text-[#A3B3AE]">
-              Crea una postal en video en formato panorámico (16:9) o vertical para
-              historias móviles (9:16) mediante Interactions API.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            {(['16:9', '9:16'] as const).map((ratio) => (
-              <button
-                key={ratio}
-                type="button"
-                onClick={() => setVideoAspect(ratio)}
-                className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium border cursor-pointer ${
-                  videoAspect === ratio
-                    ? 'border-[#16423C] bg-[#16423C] text-white dark:border-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#0D1514]'
-                    : 'border-[#E5E0D5] dark:border-[#283B36] text-[#52605C] dark:text-[#A3B3AE]'
-                }`}
-              >
-                Formato {ratio === '16:9' ? '16:9 Horizontal' : '9:16 Vertical'}
-              </button>
-            ))}
-          </div>
-
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#52605C] dark:text-[#A3B3AE]">
-              Descripción de la escena festiva
-            </span>
-            <textarea
-              rows={3}
-              value={videoPrompt}
-              onChange={(e) => setVideoPrompt(e.target.value)}
-              className="w-full p-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0D1514] border border-[#E5E0D5] dark:border-[#283B36] text-sm"
-            />
-          </label>
-
-          <button
-            type="button"
-            disabled={loadingVideo}
-            onClick={handleGenerateVideo}
-            className="min-h-[48px] px-6 py-3 rounded-xl text-sm font-semibold bg-[#16423C] text-white hover:bg-[#1E5951] dark:bg-[#F59E0B] dark:text-[#0D1514] transition-colors cursor-pointer disabled:opacity-60"
-          >
-            {loadingVideo
-              ? 'Renderizando video con Gemini Omni Flash...'
-              : 'Generar Video Navideño'}
-          </button>
-
-          {generatedVideoUrl && (
-            <div className="pt-4 border-t border-[#ECE7DD] dark:border-[#243631]">
-              <video
-                controls
-                src={generatedVideoUrl}
-                className="w-full max-h-[420px] rounded-2xl bg-black"
-              />
-            </div>
-          )}
-        </section>
       )}
     </div>
   );

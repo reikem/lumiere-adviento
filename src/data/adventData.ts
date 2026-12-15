@@ -9,6 +9,10 @@ export const GENERATED_ASSETS = {
   portraitWoman: '/src/assets/images/gift_woman_portrait_1796947771535.jpg',
   portraitMan: '/src/assets/images/gift_man_portrait_1796947771657.jpg',
   portraitSenior: '/src/assets/images/gift_senior_wisdom_1796947771254.jpg',
+  portraitGirl: '/src/assets/images/gift_child_girl_1797375301869.jpg',
+  portraitBoy: '/src/assets/images/gift_child_boy_1797375302231.jpg',
+  portraitMatureWoman: '/src/assets/images/gift_mature_woman_1797375302406.jpg',
+  portraitSeniorMan: '/src/assets/images/gift_senior_man_1797375302911.jpg',
   farewellLake: '/src/assets/images/farewell_new_year_1796947772042.jpg',
 } as const;
 
@@ -201,7 +205,7 @@ export const INITIAL_ADVENT_DAYS: AdventDay[] = [
     personalMessage:
       'Mamá, tu entrega silenciosa y tu abrazo siempre llegan justo a tiempo. Que la vida te devuelva multiplicada toda tu bondad.',
     templateId: 'botanica-dorada',
-    artworkUrl: GENERATED_ASSETS.portraitSenior,
+    artworkUrl: GENERATED_ASSETS.portraitMatureWoman,
     opened: false,
     challengeCompleted: false,
   },
@@ -243,7 +247,7 @@ export const INITIAL_ADVENT_DAYS: AdventDay[] = [
     personalMessage:
       'Papá, tu serenidad y tus consejos son mi brújula. Que cada día de este invierno te encuentre fuerte, sano y muy feliz.',
     templateId: 'calido-pergamino',
-    artworkUrl: GENERATED_ASSETS.portraitSenior,
+    artworkUrl: GENERATED_ASSETS.portraitSeniorMan,
     opened: false,
     challengeCompleted: false,
   },
@@ -285,7 +289,7 @@ export const INITIAL_ADVENT_DAYS: AdventDay[] = [
     personalMessage:
       'Tu risa es la melodía más bonita de esta Navidad. Sigue explorando el mundo con esa chispa tan tuya.',
     templateId: 'hogar-escarlata',
-    artworkUrl: GENERATED_ASSETS.portraitWoman,
+    artworkUrl: GENERATED_ASSETS.portraitGirl,
     opened: false,
     challengeCompleted: false,
   },
@@ -306,7 +310,7 @@ export const INITIAL_ADVENT_DAYS: AdventDay[] = [
     personalMessage:
       'Que tu imaginación siga volando alto y que cada aventura te enseñe a ser valiente, noble y alegre.',
     templateId: 'noche-nordica',
-    artworkUrl: GENERATED_ASSETS.portraitMan,
+    artworkUrl: GENERATED_ASSETS.portraitBoy,
     opened: false,
     challengeCompleted: false,
   },
@@ -327,7 +331,7 @@ export const INITIAL_ADVENT_DAYS: AdventDay[] = [
     personalMessage:
       'Tu sabiduría práctica y tu calidez hacen mejor cualquier lugar. Gracias por inspirarme siempre a dar lo mejor.',
     templateId: 'botanica-dorada',
-    artworkUrl: GENERATED_ASSETS.portraitWoman,
+    artworkUrl: GENERATED_ASSETS.portraitMatureWoman,
     opened: false,
     challengeCompleted: false,
   },
@@ -453,7 +457,7 @@ export const INITIAL_ADVENT_DAYS: AdventDay[] = [
     personalMessage:
       'Gracias por recibirnos siempre con mesa puesta y corazón grande. Que este cierre de año te colme de bienestar.',
     templateId: 'calido-pergamino',
-    artworkUrl: GENERATED_ASSETS.portraitSenior,
+    artworkUrl: GENERATED_ASSETS.portraitMatureWoman,
     opened: false,
     challengeCompleted: false,
   },
@@ -537,7 +541,7 @@ export const INITIAL_ADVENT_DAYS: AdventDay[] = [
     personalMessage:
       'Tus enseñanzas siguen dando fruto en nuestra vida diaria. Gracias por tanta paciencia y vocación.',
     templateId: 'botanica-dorada',
-    artworkUrl: GENERATED_ASSETS.portraitSenior,
+    artworkUrl: GENERATED_ASSETS.portraitSeniorMan,
     opened: false,
     challengeCompleted: false,
   },
