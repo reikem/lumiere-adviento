@@ -44,3 +44,12 @@ Aplicación web pública e interactiva de Adviento y cierre de año diseñada en
    npm run lint
    npm run build
    ```
+
+## Despliegue en GitHub Pages
+
+El repositorio incluye el flujo automático `.github/workflows/deploy-pages.yml`:
+
+1. Sube el proyecto a GitHub en la rama `main` o `master`.
+2. En el repositorio de GitHub, ve a **Settings → Pages → Build and deployment → Source** y selecciona **GitHub Actions**.
+3. Cada `push` (o ejecución manual desde la pestaña **Actions**) compilará la aplicación con su ruta base automática y publicará la versión estática en GitHub Pages.
+

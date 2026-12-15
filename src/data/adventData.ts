@@ -1,19 +1,22 @@
 import { AdventDay, AnnualMilestone, CardTemplate } from '../types/advent';
 
+const withBase = (assetPath: string): string =>
+  `${import.meta.env.BASE_URL}${assetPath.replace(/^\/+/, '')}`;
+
 /**
  * Generated high-resolution static visual assets mapped cleanly by filename.
  */
 export const GENERATED_ASSETS = {
-  heroHearth: '/src/assets/images/hero_advent_hearth_1796947770456.jpg',
-  templateGold: '/src/assets/images/template_classic_gold_1796947770447.jpg',
-  portraitWoman: '/src/assets/images/gift_woman_portrait_1796947771535.jpg',
-  portraitMan: '/src/assets/images/gift_man_portrait_1796947771657.jpg',
-  portraitSenior: '/src/assets/images/gift_senior_wisdom_1796947771254.jpg',
-  portraitGirl: '/src/assets/images/gift_child_girl_1797375301869.jpg',
-  portraitBoy: '/src/assets/images/gift_child_boy_1797375302231.jpg',
-  portraitMatureWoman: '/src/assets/images/gift_mature_woman_1797375302406.jpg',
-  portraitSeniorMan: '/src/assets/images/gift_senior_man_1797375302911.jpg',
-  farewellLake: '/src/assets/images/farewell_new_year_1796947772042.jpg',
+  heroHearth: withBase('src/assets/images/hero_advent_hearth_1796947770456.jpg'),
+  templateGold: withBase('src/assets/images/template_classic_gold_1796947770447.jpg'),
+  portraitWoman: withBase('src/assets/images/gift_woman_portrait_1796947771535.jpg'),
+  portraitMan: withBase('src/assets/images/gift_man_portrait_1796947771657.jpg'),
+  portraitSenior: withBase('src/assets/images/gift_senior_wisdom_1796947771254.jpg'),
+  portraitGirl: withBase('src/assets/images/gift_child_girl_1797375301869.jpg'),
+  portraitBoy: withBase('src/assets/images/gift_child_boy_1797375302231.jpg'),
+  portraitMatureWoman: withBase('src/assets/images/gift_mature_woman_1797375302406.jpg'),
+  portraitSeniorMan: withBase('src/assets/images/gift_senior_man_1797375302911.jpg'),
+  farewellLake: withBase('src/assets/images/farewell_new_year_1796947772042.jpg'),
 } as const;
 
 /**
